@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es-DO">
+<head>
+  <meta charset="utf-8">
+  <base href="/reflexion-solemne/">
+  <script>
+    const ruta = document.querySelector("base");
+    if (location.protocol === "file:") ruta.href = new URL("./", location.href).href;
+    else if (!location.hostname.endsWith(".github.io")) ruta.href = "/";
+  </script>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Página no encontrada · Reflexión Solemne</title>
+  <meta name="description" content="Regresa a la colección o lee el manifiesto de Reflexión Solemne.">
+  <meta name="theme-color" content="#0B2B26">
+  <meta property="og:title" content="Página no encontrada · Reflexión Solemne">
+  <meta property="og:description" content="Regresa a la colección o lee el manifiesto de Reflexión Solemne.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_DO">
+  <link rel="icon" href="./assets/sello.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/playfair-display-regular.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="./assets/playfair-display-italic.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="./assets/lora-regular.woff" as="font" type="font/woff" crossorigin>
+  <link href="./styles.css" rel="stylesheet">
+  <meta name="robots" content="noindex">
+</head>
+<body class="error">
+  <main>
+    <a class="marca" href="./" aria-label="Reflexión Solemne, inicio"><img src="./assets/sello.svg" alt="" width="43" height="47"><span>Reflexión <i>Solemne</i></span></a>
+    <div class="numero">404</div>
+    <h1>Página no encontrada</h1>
+    <p>Tal vez cambió de lugar. Puedes volver a la portada o seguir leyendo el manifiesto.</p>
+    <a class="boton comprar" href="./"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H3m7-7-7 7 7 7"/></svg> Volver a la portada</a>
+    <a href="./#manifiesto" class="enlace">Leer el manifiesto <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a>
+  </main>
+</body></html>
