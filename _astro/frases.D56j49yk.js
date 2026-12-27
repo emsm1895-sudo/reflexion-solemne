@@ -1,0 +1,1 @@
+var e=e=>{let t=[],n=e.trim();for(;n.length>180;){let e=n.slice(0,178),r=Math.max(...[`. `,`? `,`! `,`… `,`; `,`: `].map(t=>e.lastIndexOf(t))),i=r>40?r+1:e.lastIndexOf(` `)>0?e.lastIndexOf(` `):178;t.push(n.slice(0,i)),n=n.slice(i).trimStart()}return n&&t.push(n),t};export{e as t};
