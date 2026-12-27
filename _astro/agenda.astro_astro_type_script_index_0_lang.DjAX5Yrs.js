@@ -1,1 +1,0 @@
-var e=document.getElementById(`copiar`);navigator.clipboard&&(e.hidden=!1,e.addEventListener(`click`,async()=>{let e=document.getElementById(`copiado`);try{await navigator.clipboard.writeText(document.querySelector(`.feed-url`).href),e.textContent=`Enlace copiado. Pégalo en tu lector de RSS.`}catch{e.textContent=`Mantén pulsado el enlace de arriba para copiarlo.`}}));

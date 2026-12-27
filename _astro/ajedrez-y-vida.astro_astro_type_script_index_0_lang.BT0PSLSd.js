@@ -1,1 +1,0 @@
-var e=document.getElementById(`imprimir`);e.hidden=!1,e.addEventListener(`click`,()=>window.print());
