@@ -1,0 +1,1 @@
+var e=`https://rs-lectores.emsm1895.workers.dev`,t=e=>`/sala/?volumen=`+e;export{t as n,e as t};
