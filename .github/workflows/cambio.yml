@@ -1,0 +1,78 @@
+name: Tipo de cambio del BCRD
+on:
+  schedule:
+    - cron: '27 13,16,19,22 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/bcrd.py'
+      - '.github/workflows/cambio.yml'
+  pull_request:
+    paths:
+      - '.github/bcrd.py'
+      - '.github/workflows/cambio.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cambio-bcrd-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  consultar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      dato: ${{ steps.tasa.outputs.dato }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Preparar lectura de la publicación del Banco Central
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
+      - name: Validar fecha y tasa de venta
+        id: tasa
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 35 --max-filesize 3000000 --retry 2 \
+            https://cdn.bancentral.gov.do/documents/estadisticas/mercado-cambiario/documents/tasaus_mc.pdf \
+            -o "$RUNNER_TEMP/bcrd.pdf"
+          dato=$(pdftotext -layout "$RUNNER_TEMP/bcrd.pdf" - | python3 .github/bcrd.py)
+          echo "dato=$dato" >> "$GITHUB_OUTPUT"
+          echo "$dato"
+  publicar:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: consultar
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Actualizar únicamente la referencia de venta en la rama de datos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATO: ${{ needs.consultar.outputs.dato }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          recurso="repos/$GITHUB_REPOSITORY/contents/tasa.json"
+          archivo=$(gh api "$recurso?ref=cotizacion")
+          previo=$(jq -r .content <<<"$archivo" | base64 -d)
+          if [[ $(jq -cS . <<<"$previo") == $(jq -cS . <<<"$DATO") ]]; then
+            echo "La referencia ya está al día."
+            exit 0
+          fi
+          jq -e --argjson anterior "$previo" '
+            (.cierre >= $anterior.cierre) and
+            (.hasta >= $anterior.hasta) and
+            ((.venta | tonumber) >= ($anterior.venta | tonumber) * 0.9) and
+            ((.venta | tonumber) <= ($anterior.venta | tonumber) * 1.1)
+          ' <<<"$DATO" > /dev/null
+          gh api --method PUT "$recurso" -f branch=cotizacion \
+            -f sha="$(jq -r .sha <<<"$archivo")" \
+            -f message="chore: actualizar el cambio de venta del Banco Central" \
+            -f content="$(printf '%s\n' "$DATO" | base64 -w0)" --silent
