@@ -1,16 +1,18 @@
 name: Tipo de cambio del BCRD
 on:
   schedule:
-    - cron: '27 13,16,19,22 * * *'
+    - cron: '27 1,13,16,19,22 * * *'
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - '.github/bcrd.py'
+      - '.github/test_bcrd.py'
       - '.github/workflows/cambio.yml'
   pull_request:
     paths:
       - '.github/bcrd.py'
+      - '.github/test_bcrd.py'
       - '.github/workflows/cambio.yml'
 permissions:
   contents: read
@@ -33,15 +35,21 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends poppler-utils
           fi
+      - name: Probar la lectura, la vigencia y la recuperación de la tasa
+        run: python3 .github/test_bcrd.py
+      - name: Leer la referencia ya publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/tasa.json?ref=cotizacion" --jq .content | base64 -d > "$RUNNER_TEMP/previo.json"
       - name: Validar fecha y tasa de venta
         id: tasa
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsS --max-time 35 --max-filesize 3000000 --retry 2 \
-            https://cdn.bancentral.gov.do/documents/estadisticas/mercado-cambiario/documents/tasaus_mc.pdf \
-            -o "$RUNNER_TEMP/bcrd.pdf"
-          dato=$(pdftotext -layout "$RUNNER_TEMP/bcrd.pdf" - | python3 .github/bcrd.py)
+          dato=$(python3 .github/bcrd.py --consultar < "$RUNNER_TEMP/previo.json")
           echo "dato=$dato" >> "$GITHUB_OUTPUT"
           echo "$dato"
   publicar:
@@ -60,6 +68,8 @@ jobs:
         run: |
           set -euo pipefail
           recurso="repos/$GITHUB_REPOSITORY/contents/tasa.json"
+          hoy=$(TZ=America/Santo_Domingo date +%F)
+          jq -e --arg hoy "$hoy" '.cierre <= $hoy and $hoy <= .hasta' <<<"$DATO" > /dev/null
           archivo=$(gh api "$recurso?ref=cotizacion")
           previo=$(jq -r .content <<<"$archivo" | base64 -d)
           if [[ $(jq -cS . <<<"$previo") == $(jq -cS . <<<"$DATO") ]]; then
